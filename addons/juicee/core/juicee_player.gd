@@ -239,8 +239,7 @@ func sequence_names() -> Array[StringName]:
 func play(name_or_params: Variant = null, params: Dictionary = {}) -> void:
 	var sequence_name: StringName = &""
 	var runtime: Dictionary = params
-	# The first argument used to be the params dict, and calls written that way have
-	# to keep working, so the name and the params share the slot by type.
+	# play(params) from 1.x still works: a Dictionary here is the params, anything else a name.
 	if name_or_params is Dictionary:
 		runtime = name_or_params
 	elif name_or_params is StringName or name_or_params is String:

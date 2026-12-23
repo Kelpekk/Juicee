@@ -55,8 +55,7 @@ func _apply(context: Node, intensity_mult: float) -> void:
 	while elapsed < duration and is_instance_valid(target) and is_instance_valid(source) and _gen == play:
 		var ghost := Sprite2D.new()
 		ghost.name = StringName("_juicee_trail_%d" % randi())
-		# Copies centered and offset as well as the frame, which this used to skip: a
-		# sprite with centered off drew its whole trail half a sprite away from itself.
+		# Copies centered and offset too, or a sprite with centered off trails half a sprite away.
 		if not _copy_sprite_look(source, ghost):
 			ghost.free()
 			elapsed += await _wait_step(tree, interval)

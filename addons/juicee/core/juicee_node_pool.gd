@@ -13,16 +13,8 @@ var cap: int = 64
 
 var _free: Array[Node] = []
 
-## Every pool ever made, so something can empty all of them when the game shuts down.
-##
-## A parked node is detached from the tree on purpose, and a node outside the tree with
-## nothing else holding it is exactly what Godot counts as an orphan on the way out. Five
-## effects park nodes here (Afterimage, Crack, Hit Spark, Slash Arc, Sparkle), each in a
-## `static var` that outlives the scene, so a game shipping any of them printed a leak
-## warning every time it quit. Measured on one afterimage: six leaked ObjectDB instances
-## and four leaked CanvasItem RIDs, against none for the same run without it.
-##
-## Weak references, so a pool nobody else holds is not kept alive by this list.
+## Every pool, so they can be emptied on shutdown: parked nodes are outside the tree, which Godot
+## reports as orphans at exit. Weak references, so this list keeps no pool alive.
 static var _live: Array[WeakRef] = []
 
 func _init() -> void:

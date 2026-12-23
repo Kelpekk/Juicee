@@ -115,10 +115,8 @@ static func hold_counts(target: Variant, property: String) -> Vector2i:
 	var entry: Dictionary = _state[key]
 	return Vector2i(entry["refs"] as int, entry.get("loop_refs", 0) as int)
 
-## Loops that move a property by an offset around its original (shakes, wiggles, bobs) share it:
-## each joins here, and every write sets the original plus all their offsets. Each writing its own
-## original + offset, the last to wake in a frame won outright, so a weak shake landing after a
-## strong one hid it. Measured at 60 fps: an intensity 20 shake down to 1.4 px under an intensity 2 one.
+## Loops that move a property by an offset (shakes, wiggles, bobs) share it: every write sets the
+## original plus all their offsets, so a weak shake cannot hide a strong one.
 static func _join_offset(target: Object, property: String, holder: int) -> void:
 	var key: String = "%d:%s" % [target.get_instance_id(), property]
 	if not _state.has(key):
@@ -163,9 +161,7 @@ static func _write_offset(target: Object, property: String, holder: int, origina
 		return
 	var before: Array = offsets[holder]
 	offsets[holder] = [offset, absf(reach)]
-	# The whole sum once a frame, and each later write that frame changes it by its own part: N
-	# holders cost N a frame rather than N times N. Measured at 200 shakes on one camera, 81 ms a
-	# frame summing on every write.
+	# Summed once a frame; a later write that frame only changes its own part, so N holders cost N.
 	var frame := Engine.get_process_frames()
 	var patchable: bool = entry.get("frame", -1) == frame and before[0] != null
 	patchable = patchable and typeof(before[0]) == typeof(offset) and typeof(entry.get("sum")) == typeof(offset)

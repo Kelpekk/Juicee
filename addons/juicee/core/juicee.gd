@@ -59,22 +59,14 @@ func _ready() -> void:
 func _exit_tree() -> void:
 	JuiceeNodePool.free_all()
 
-# --- Warmup -----------------------------------------------------------------
+#region Warmup
 
 const SHADER_DIR := "res://addons/juicee/shaders/"
 
 var _warmed_up: bool = false
 
-## Compile every full-screen shader ahead of time, so the first one to actually
-## fire does not stall the frame it fires on.
-##
-## Godot compiles a shader the first time its material is drawn, not when it is
-## loaded, so that cost lands in the middle of gameplay - on the frame of the first
-## big hit, which is the worst possible moment for it. Measured on a GL
-## Compatibility build: firing eleven shader effects cold costs 114 ms, and 4 ms
-## once they are compiled. This draws each one into a 4x4 offscreen viewport for a
-## few frames to move that cost somewhere you choose.
-##
+## Compiles every full-screen shader ahead of time, so the first effect to use one does not stall
+## that frame: Godot compiles a shader the first time it is drawn, and this draws each offscreen.
 ## Call it from a loading screen or a splash and await it:
 ## [codeblock]
 ## await Juicee.warmup()
@@ -122,8 +114,9 @@ func warmup() -> void:
 ## shaders are still compiling.
 func is_warmed_up() -> bool:
 	return _warmed_up
+#endregion
 
-# --- Camera -----------------------------------------------------------------
+#region Camera
 
 ## Shake the active Camera2D found via context.get_viewport().
 func shake_camera(context: Node, intensity: float = 8.0, duration: float = 0.3, frequency: float = 15.0) -> JuiceeShakeEffect:
@@ -158,8 +151,9 @@ func fov_punch(context: Node, fov_delta: float = 10.0,
 	effect.duration = duration
 	effect.apply(context)
 	return effect
+#endregion
 
-# --- Time -------------------------------------------------------------------
+#region Time
 
 ## Instant Engine.time_scale freeze for impact moments.
 func hit_stop(context: Node, freeze_duration: float = 0.08, time_scale_during: float = 0.0) -> JuiceeHitStopEffect:
@@ -193,8 +187,9 @@ func wait(context: Node, duration: float = 0.5) -> JuiceeDelayEffect:
 	effect.duration = duration
 	effect.apply(context)
 	return effect
+#endregion
 
-# --- Object feedback ---------------------------------------------------------
+#region Object feedback
 
 ## Flash a CanvasItem's modulate. Target = the node to flash (sprite, control, etc.).
 func flash(target: CanvasItem, flash_color: Color = Color.WHITE, duration: float = 0.15, count: int = 1) -> JuiceeFlashEffect:
@@ -570,8 +565,9 @@ func material_3d(target: Node, property_name: String, from_value: Variant,
 	effect.surface_index = surface_index
 	effect.apply(target)
 	return effect
+#endregion
 
-# --- Particles --------------------------------------------------------------
+#region Particles
 
 ## One-shot particle burst at the target's position.
 func burst(target: Node2D, amount: int = 12, color: Color = Color(1.0, 0.8, 0.3), spread: float = 120.0) -> JuiceeBurstEffect:
@@ -619,8 +615,9 @@ func crack(target: Node2D, count: int = 5, length: float = 70.0,
 	effect.duration = duration
 	effect.apply(target)
 	return effect
+#endregion
 
-# --- Screen FX --------------------------------------------------------------
+#region Screen FX
 
 ## Chromatic aberration (RGB split) full-screen.
 func chromatic(context: Node, intensity: float = 5.0, duration: float = 0.2) -> JuiceeChromaticEffect:
@@ -854,8 +851,9 @@ func zoom_pulse(context: Node, bpm: float = 120.0, zoom_boost: float = 0.08,
 	effect.duration = duration
 	effect.apply(context)
 	return effect
+#endregion
 
-# --- Audio / Hardware -------------------------------------------------------
+#region Audio / Hardware
 
 ## Play a random AudioStream with pitch variance.
 func play_sound(context: Node, streams: Array[AudioStream], pitch_min: float = 0.9, pitch_max: float = 1.1) -> JuiceeSoundEffect:
@@ -915,8 +913,9 @@ func audio_3d(context: Node, streams: Array[AudioStream], volume_db: float = 0.0
 	effect.max_distance = max_distance
 	effect.apply(context)
 	return effect
+#endregion
 
-# --- Physics ----------------------------------------------------------------
+#region Physics
 
 ## Apply an impulse or constant force to a RigidBody2D or RigidBody3D.
 func add_force(target: Node, force: Vector2 = Vector2(0, -300),
@@ -957,8 +956,9 @@ func gravity_shift(body: Node, gravity_scale: float = 0.0, duration: float = 1.0
 	effect.blend_time = blend_time
 	effect.apply(body)
 	return effect
+#endregion
 
-# --- Text / UI --------------------------------------------------------------
+#region Text / UI
 
 ## Floating damage number above a target Node2D. Crit support via the flag.
 func damage_number(target: Node2D, damage: int, is_crit: bool = false) -> JuiceeDamageNumberEffect:
@@ -1015,8 +1015,9 @@ func rich_text_emphasis(label: Node, mode: int = 0, phrase: String = "",
 	effect.duration = duration
 	effect.apply(label)
 	return effect
+#endregion
 
-# --- WorldEnvironment ------------------------------------------------------
+#region WorldEnvironment
 
 ## Pulse the active WorldEnvironment glow (bloom). Native Godot post-process.
 func bloom(context: Node, intensity_boost: float = 1.5, duration: float = 0.6) -> JuiceeBloomEffect:
@@ -1033,8 +1034,9 @@ func tonemap_punch(context: Node, exposure_boost: float = 3.0, duration: float =
 	effect.duration = duration
 	effect.apply(context)
 	return effect
+#endregion
 
-# --- Spring physics --------------------------------------------------------
+#region Spring physics
 
 ## Spring-bounce a Vector2 property on the target node (universal animator).
 ## Use for buttons, menus, sprites, anything bouncy.
@@ -1049,8 +1051,9 @@ func spring(target: Node, property_name: String, kick: Vector2,
 	effect.damping = damping
 	effect.apply(target)
 	return effect
+#endregion
 
-# --- Audio bus FX ----------------------------------------------------------
+#region Audio bus FX
 
 ## Temporarily add reverb to an audio bus with wet ramp in/out.
 func reverb(context: Node, bus: String = "Master", peak_wet: float = 0.45, duration: float = 1.5) -> JuiceeReverbEffect:
@@ -1137,8 +1140,9 @@ func tremolo(context: Node, bus: String = "Master", depth_db: float = -12.0,
 	effect.duration = duration
 	effect.apply(context)
 	return effect
+#endregion
 
-# --- Built-in presets ------------------------------------------------------
+#region Built-in presets
 # Drop-in game-feel sequences. Each is a one-line call from your game code.
 # These build the sequence INLINE - no .tres file needed, no resource lookup.
 
@@ -1301,8 +1305,9 @@ func preset_explosion(context: Node, burst_color: Color = Color(1.0, 0.6, 0.2, 1
 	chrom.duration = 0.3
 	seq.effects.append(chrom)
 	seq.play(context)
+#endregion
 
-# --- Composition ------------------------------------------------------------
+#region Composition
 
 ## Trigger an AnimationPlayer animation as a sequence step.
 ## Set wait_for_finish = true to stall the caller until the animation ends.
@@ -1406,8 +1411,9 @@ func chain(context: Node, chain_effects: Array[JuiceeEffect], parallel: bool = f
 	effect.step_delay = step_delay
 	effect.apply(context)
 	return effect
+#endregion
 
-# --- More presets -------------------------------------------------------------
+#region More presets
 
 ## Multi-hit combo finisher: 3× rapid hit_stops + escalating shakes + burst + chromatic.
 func preset_combo(context: Node) -> void:
@@ -1549,8 +1555,9 @@ func preset_victory(context: Node) -> void:
 	seq.play(context)
 	if context is CanvasItem:
 		color_cycle(context, 3.0, 2.0, 0.9)
+#endregion
 
-# --- Composition ------------------------------------------------------------
+#region Composition
 
 ## Play a pre-built JuiceeSequence resource. Optional `params` dict is forwarded
 ## to all effects for runtime customization (e.g., {"hit_direction": Vector2.LEFT}).
@@ -1569,8 +1576,9 @@ func tween_property(target: Node, property: String, to_value: Variant,
 	effect.return_to_original = return_to_original
 	effect.apply(target)
 	return effect
+#endregion
 
-# --- Flow / Sequencing -----------------------------------------------------
+#region Flow / Sequencing
 
 ## Pause sequence until the player presses `action` (or `timeout` seconds elapses).
 ## timeout = 0 waits indefinitely.
@@ -1638,3 +1646,4 @@ func set_property(context: Node, property_name: String, value: Variant,
 		effect.target_path = target_path
 	effect.apply(context)
 	return effect
+#endregion

@@ -23,9 +23,7 @@ var _context_menu_plugin: Object
 
 func _enter_tree() -> void:
 	_register_settings()
-	# Only when it is missing. Adding it again on every editor start, over the one already there,
-	# left the editor's autoload list with an entry it no longer held, and every scene played
-	# from the editor then logged "Condition p_I->data != this" from list.h.
+	# Only when missing: adding it over the existing one breaks the editor's autoload list.
 	if not ProjectSettings.has_setting("autoload/" + AUTOLOAD_NAME):
 		add_autoload_singleton(AUTOLOAD_NAME, AUTOLOAD_PATH)
 	# Loaded at run time and only once imported, so a first open before the import neither breaks

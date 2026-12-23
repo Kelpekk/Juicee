@@ -75,7 +75,7 @@ func _parse_property(object: Object, _type: int, name: String, _hint_type: int,
 		return true
 	return false
 
-# --- "Preview Effect" button for JuiceePlayer --------------------------------
+#region "Preview Effect" button for JuiceePlayer
 # Custom inspector button - supports Godot 4.2+ (the @export_tool_button macro
 # alternative would require 4.4+, which we don't want to gate on).
 
@@ -223,8 +223,9 @@ func _flash_card_warning(message: String, panel: Control) -> void:
 	tween.tween_callback(func() -> void:
 		if is_instance_valid(panel):
 			panel.tooltip_text = prior_tooltip)
+#endregion
 
-# --- "Edit in Graph" button for JuiceePlayer ----------------------------------
+#region "Edit in Graph" button for JuiceePlayer
 
 func _build_open_in_graph_button(player: JuiceePlayer) -> Button:
 	var btn := Button.new()
@@ -1049,8 +1050,9 @@ func _picker_entries() -> Array:
 			return String(a["label"]) < String(b["label"])
 		return String(a["category"]) < String(b["category"]))
 	return out
+#endregion
 
-# --- Inline mini-editor -------------------------------------------------------
+#region Inline mini-editor
 
 ## Builds the effect's editable properties as compact rows under the card, one native widget
 ## per type; the kinds it cannot draw are a button that opens them in the Inspector.
@@ -1353,8 +1355,9 @@ func _push_live(effect: JuiceeEffect, pname: String, value: Variant) -> void:
 	if effect.resource_path.is_empty():
 		return
 	debugger_plugin.call("send_to_game", "juicee_tune:set", [effect.resource_path, pname, value])
+#endregion
 
-# --- Mutations ----------------------------------------------------------------
+#region Mutations
 
 func _add_effect_from_script(seq: JuiceeSequence, script: Script) -> void:
 	var inst = script.new()
@@ -1387,8 +1390,9 @@ func _move_effect(seq: JuiceeSequence, index: int, delta: int) -> void:
 	new_state.remove_at(index)
 	new_state.insert(target_idx, effect)
 	_apply_with_undo(seq, snapshot, new_state, "Juicee: Reorder effects")
+#endregion
 
-# --- Undo/Redo wrapping -------------------------------------------------------
+#region Undo/Redo wrapping
 
 ## Flips an effect's mute state through the undo stack, so Ctrl+Z restores it.
 func _toggle_mute(effect: JuiceeEffect) -> void:
@@ -1464,8 +1468,9 @@ func _apply_with_undo(seq: JuiceeSequence, before: Array[JuiceeEffect],
 		# Fallback if plugin wasn't given undo_redo for some reason.
 		seq.effects = after
 		seq.emit_changed()
+#endregion
 
-# --- Helpers ------------------------------------------------------------------
+#region Helpers
 
 func _scan_effect_scripts() -> Array[Script]:
 	return JuiceeEditorUtil.effect_scripts(EFFECTS_DIR, BASE_EFFECT_FILE)
@@ -1536,4 +1541,5 @@ func _icon_button(glyph: String, tooltip: String, editor_icon: String = "") -> B
 	else:
 		btn.text = glyph
 	return btn
+#endregion
 

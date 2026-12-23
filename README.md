@@ -115,7 +115,7 @@ With the game running, select a `JuiceePlayer` and change any value in the Inspe
 
 Needs Godot 4.3 or newer; the test sweep runs on 4.3, 4.4, 4.6 and 4.7. Works in all three renderers (Forward+, Mobile, Compatibility).
 
-To update, use **Update** in the JuiceeGraph toolbar, or delete `addons/juicee/` and install the new version. An update writes over that folder and a reinstall deletes it, so keep your own effects outside it (see `juicee/effect_folders` below). Coming from 1.x? Some defaults and timings changed, and [upgrading.md](docs/upgrading.md) says which and how to get the old look back.
+To update, use **Update** in the JuiceeGraph toolbar, or delete `addons/juicee/` and install the new version. From 2.0.2 on, the Update button keeps a copy of the version you had, and **Roll Back** in the same dialog puts it back. An update writes over that folder and a reinstall deletes it, so keep your own effects outside it (see `juicee/effect_folders` below). Coming from 1.x? Some defaults and timings changed, and [upgrading.md](docs/upgrading.md) says which and how to get the old look back.
 
 <p align="center">
   <sub><a href="https://store.godotengine.org/asset/kelpekk/juicee/"><b>Juicee on the Godot Asset Store</b></a></sub><br>

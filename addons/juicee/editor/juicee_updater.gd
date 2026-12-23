@@ -134,16 +134,151 @@ func _on_download_response(result: int, code: int, _headers: PackedStringArray, 
 	out.store_buffer(body)
 	out.close()
 
-	var ok := _extract_archive(ProjectSettings.globalize_path(tmp_path))
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(tmp_path))
+	var archive := ProjectSettings.globalize_path(tmp_path)
+	var too_old := _godot_too_old(archive)
+	if not too_old.is_empty():
+		DirAccess.remove_absolute(archive)
+		install_failed.emit(too_old)
+		return
+	# No install without a way back.
+	var backup := backup_current()
+	if backup.is_empty():
+		DirAccess.remove_absolute(archive)
+		install_failed.emit("Could not back up %s first, so nothing was changed" % ADDON_DIR)
+		return
+	var written: PackedStringArray = []
+	var ok := _extract_archive(archive, written)
+	DirAccess.remove_absolute(archive)
+	_save_written(backup, written)
 	if ok:
 		install_completed.emit()
 	else:
-		install_failed.emit("Could not extract archive into %s" % ADDON_DIR)
+		install_failed.emit("Could not extract archive into %s. The copy from before is in %s" % [ADDON_DIR, backup])
+
+#region Backup and roll back
+
+## Copies of addons/juicee from before each update, outside the project so they are not imported.
+const BACKUP_DIR := "user://juicee_backups/"
+const BACKUPS_KEPT := 3
+
+## Zips every file of addons/juicee, the user's own files in it included, into BACKUP_DIR.
+## Returns the zip's path, or "" when it could not be written.
+static func backup_current() -> String:
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(BACKUP_DIR))
+	var path := BACKUP_DIR + "juicee-%s-%d.zip" % [get_current_version(), int(Time.get_unix_time_from_system())]
+	var zip := ZIPPacker.new()
+	if zip.open(ProjectSettings.globalize_path(path)) != OK:
+		return ""
+	for rel in _files_under(ADDON_DIR, ""):
+		var data := FileAccess.get_file_as_bytes(ADDON_DIR + rel)
+		if zip.start_file("addons/juicee/" + rel) != OK:
+			zip.close()
+			return ""
+		zip.write_file(data)
+		zip.close_file()
+	zip.close()
+	_drop_old_backups()
+	return path
+
+## The newest backup as {path, version}, or {} when there is none.
+static func latest_backup() -> Dictionary:
+	var dir := DirAccess.open(BACKUP_DIR)
+	if not dir:
+		return {}
+	var zips: Array = []
+	for f in dir.get_files():
+		if f.ends_with(".zip"):
+			zips.append(f)
+	if zips.is_empty():
+		return {}
+	zips.sort_custom(func(a: String, b: String) -> bool: return _stamp(a) > _stamp(b))
+	var name: String = zips[0]
+	return {"path": BACKUP_DIR + name, "version": name.trim_prefix("juicee-").get_slice("-", 0)}
+
+## Puts the addon back as `backup_path` holds it. Files the update after it added are removed
+## first, since a newer file left beside older ones may not compile; files the update did not
+## write, the user's own, are left alone.
+static func restore_backup(backup_path: String) -> bool:
+	var zip := ZIPReader.new()
+	if zip.open(ProjectSettings.globalize_path(backup_path)) != OK:
+		return false
+	var held := {}
+	for f in zip.get_files():
+		held[f.trim_prefix("addons/juicee/")] = true
+	zip.close()
+	var log_path := backup_path.get_basename() + ".json"
+	var written: Variant = JSON.parse_string(FileAccess.get_file_as_string(log_path)) if FileAccess.file_exists(log_path) else []
+	if written is Array:
+		for rel in written:
+			if not held.has(rel) and _safe_relative(str(rel)):
+				DirAccess.remove_absolute(ProjectSettings.globalize_path(ADDON_DIR + str(rel)))
+	return _extract_archive(ProjectSettings.globalize_path(backup_path), PackedStringArray())
+
+## Deletes a backup and its list, once it has been put back.
+static func forget_backup(backup_path: String) -> void:
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(backup_path))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(backup_path.get_basename() + ".json"))
+
+static func _save_written(backup_path: String, written: PackedStringArray) -> void:
+	var f := FileAccess.open(backup_path.get_basename() + ".json", FileAccess.WRITE)
+	if f:
+		f.store_string(JSON.stringify(Array(written)))
+		f.close()
+
+static func _files_under(root: String, rel: String) -> PackedStringArray:
+	var out: PackedStringArray = []
+	var dir := DirAccess.open(root + rel)
+	if not dir:
+		return out
+	for f in dir.get_files():
+		out.append(rel + f)
+	for d in dir.get_directories():
+		out.append_array(_files_under(root, rel + d + "/"))
+	return out
+
+static func _stamp(file: String) -> int:
+	return int(file.get_basename().get_slice("-", file.get_basename().get_slice_count("-") - 1))
+
+static func _drop_old_backups() -> void:
+	var dir := DirAccess.open(BACKUP_DIR)
+	if not dir:
+		return
+	var zips: Array = []
+	for f in dir.get_files():
+		if f.ends_with(".zip"):
+			zips.append(f)
+	zips.sort_custom(func(a: String, b: String) -> bool: return _stamp(a) > _stamp(b))
+	for i in range(BACKUPS_KEPT, zips.size()):
+		dir.remove(zips[i])
+		dir.remove(str(zips[i]).get_basename() + ".json")
+
+## Why the archive cannot be installed on this Godot, from the godot_min its plugin.cfg names, or
+## "". Releases before 2.0.2 name none.
+func _godot_too_old(absolute_zip_path: String) -> String:
+	var zip := ZIPReader.new()
+	if zip.open(absolute_zip_path) != OK:
+		return ""
+	var cfg_text := ""
+	for f in zip.get_files():
+		if f.ends_with("addons/juicee/plugin.cfg"):
+			cfg_text = zip.read_file(f).get_string_from_utf8()
+			break
+	zip.close()
+	var cfg := ConfigFile.new()
+	if cfg_text.is_empty() or cfg.parse(cfg_text) != OK:
+		return ""
+	var need := str(cfg.get_value("plugin", "godot_min", ""))
+	var info := Engine.get_version_info()
+	var have := "%d.%d.%d" % [info.major, info.minor, info.patch]
+	if not need.is_empty() and compare_versions(have, need) < 0:
+		return "This version needs Godot %s or newer, and this editor is %s. Nothing was changed." % [need, have]
+	return ""
+
+#endregion
 
 ## Reads the archive and copies every entry under "<prefix>/addons/juicee/..."
-## to "res://addons/juicee/...", overwriting existing files.
-func _extract_archive(absolute_zip_path: String) -> bool:
+## to "res://addons/juicee/...", overwriting existing files. `written` collects the paths it wrote.
+static func _extract_archive(absolute_zip_path: String, written: PackedStringArray) -> bool:
 	var zip := ZIPReader.new()
 	if zip.open(absolute_zip_path) != OK:
 		return false
@@ -185,6 +320,7 @@ func _extract_archive(absolute_zip_path: String) -> bool:
 			return false
 		w.store_buffer(content)
 		w.close()
+		written.append(rel)
 
 	zip.close()
 	return true
@@ -198,7 +334,7 @@ static func _safe_relative(rel: String) -> bool:
 			return false
 	return true
 
-func _has_any_addon_entry(files: PackedStringArray) -> bool:
+static func _has_any_addon_entry(files: PackedStringArray) -> bool:
 	for f in files:
 		if f.find("addons/juicee/") >= 0:
 			return true

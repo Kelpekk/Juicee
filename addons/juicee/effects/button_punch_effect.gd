@@ -43,7 +43,7 @@ func _apply(context: Node, intensity_mult: float) -> void:
 	var original_scale: Vector2 = _capture_state(target, "scale")
 	var original_pivot: Vector2 = _capture_state(target, "pivot_offset")
 	# Pivot from the Control's center so scale grows symmetrically.
-	target.pivot_offset = target.size * 0.5
+	target.pivot_offset = _centre_pivot(target)
 
 	var peak: float = 1.0 + (scale_factor - 1.0) * intensity_mult
 	var tween := _track(target.create_tween())
@@ -63,7 +63,7 @@ func _apply(context: Node, intensity_mult: float) -> void:
 	if rotation_kick != 0.0:
 		var orig_rot: float = _capture_state(target, "rotation")
 		if target.size != Vector2.ZERO:
-			target.pivot_offset = target.size * 0.5
+			target.pivot_offset = _centre_pivot(target)
 		var rtw := _track(target.create_tween())
 		rtw.tween_property(target, "rotation", orig_rot + deg_to_rad(rotation_kick) * intensity_mult, duration * 0.30)\
 			.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)

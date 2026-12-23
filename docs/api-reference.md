@@ -141,6 +141,11 @@ func _keep_state(target: Variant, property: String, value: Variant) -> void
 `_release_state()` with `restore = false`, naming the value to keep. Other effects holding the property come back to `value` when they end. Use it when another effect may be writing the property this very frame, as a Flash writes the `modulate` a Fade is keeping, so reading it back would keep the Flash's colour.
 
 ```gdscript
+func _renamed_properties() -> Dictionary
+```
+Old names of your effect's stored properties, as `{&"old_name": &"new_name"}`. Godot drops a `.tres` key it does not know without a word, so when you rename an exported property, list its old name here and every file saved before the rename keeps its value.
+
+```gdscript
 func _param(key: String, fallback: Variant) -> Variant
 ```
 A param passed to `apply()`, when it has the type of `fallback`, the type your effect uses. Otherwise `fallback`, with a warning. Read params through it rather than `_runtime_params` directly, and one wrong value at the call site will not stop the play with a script error.
@@ -229,6 +234,7 @@ The persistence unit. Created inline by the Inspector UI, exported by the graph 
 | `stagger_delay` | `float` | `0.0` | When `parallel=true`, seconds between each effect's start. `0` = all at once. |
 | `cooldown` | `float` | `0.0` | Minimum seconds between plays of this sequence when a `JuiceePlayer` fires it. `0` falls back to the player's own cooldown. |
 | `graph_connections` | `PackedStringArray` | `[]` | Graph editor wire data. Auto-managed. Format: `"from_id:from_port:to_id:to_port"`. |
+| `format_version` | `int` | | The shape the file was saved in, written on every save. `0` for a file from 2.0.1 or earlier. Read it with `saved_format()`. |
 
 ### Methods
 
@@ -247,6 +253,11 @@ func is_playing() -> bool
 func pause() -> void       # hold at the seam between effects
 func resume() -> void      # resume a paused sequence
 func is_paused() -> bool
+```
+
+```gdscript
+func saved_format() -> int   # 0 for a file from 2.0.1 or earlier, FORMAT for one made in memory
+func migrate() -> void       # brings an older file up to FORMAT, in memory; play() calls it
 ```
 
 **Pause semantics:** the currently running effect finishes naturally. The sequence then waits at the inter-effect gap until `resume()` is called. There is no mid-effect pause.
@@ -611,6 +622,7 @@ Saved as `.tres`. You rarely interact with this directly - the graph editor and 
 | `nodes` | `Array[JuiceeGraphNodeData]` | Every block in the graph |
 | `connections` | `PackedStringArray` | One `"from_id:from_port:to_id:to_port"` per wire |
 | `positions_at_100` | `bool` | Whether the positions are at 100% editor scale. The graph editor saves them that way; a graph from 1.5.0 or earlier has `false`, and its positions are converted when the editor opens it |
+| `format_version` | `int` | The shape the file was saved in, written on every save. `0` for a file from 2.0.1 or earlier. Read it with `saved_format()` |
 
 ### Methods
 
@@ -619,6 +631,8 @@ func find_trigger() -> JuiceeGraphNodeData     # returns the single Trigger node
 func get_next(id: String) -> Array             # returns ordered list of next nodes
 func get_next_by_port(id: String) -> Dictionary  # {output port: [next nodes]}
 func to_sequence() -> JuiceeSequence           # the graph flattened into a sequence, as Export Sequence does
+func saved_format() -> int                     # 0 for a file from 2.0.1 or earlier, FORMAT for one made in memory
+func migrate(editor_scale: float = 1.0) -> void # brings an older file up to FORMAT, in memory; the editor and the player call it
 ```
 
 ---

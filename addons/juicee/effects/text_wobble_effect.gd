@@ -60,7 +60,7 @@ func _apply(context: Node, intensity_mult: float) -> void:
 		# Rotate / scale around the centre so drama text tilts in place. Held on the stack and
 		# given back at the end: it was left at the centre for good.
 		_capture_state(target, "pivot_offset")
-		target.pivot_offset = target.size * 0.5
+		target.pivot_offset = _centre_pivot(target)
 	while elapsed < duration and _gen == play and is_instance_valid(target):
 		var t: float = elapsed / duration
 		var decay_factor: float = 1.0 - (decay * t)

@@ -1,11 +1,7 @@
 @tool
 class_name JuiceeUpdatePrompt
-## The dialogs around JuiceeUpdater: check, report, warn, install.
-##
-## Godot has no built-in addon updater, so this asks the GitHub releases API and
-## downloads the latest tagged archive on confirmation. None of that is about
-## editing a graph, which is where it used to live. Add it as a child of any editor
-## panel and call check().
+## The dialogs around JuiceeUpdater: check, report, warn, install. Godot has no addon updater, so
+## this asks the GitHub releases API. Add it as a child of any editor panel and call check().
 extends Node
 
 var _updater: JuiceeUpdater
@@ -45,7 +41,49 @@ func _show_update_status(message: String) -> void:
 		_update_dialog.confirmed.disconnect(sig_dict.callable)
 	_update_dialog.ok_button_text = "OK"
 	_update_dialog.get_cancel_button().visible = false
+	_show_rollback_button()
 	_update_dialog.popup_centered()
+
+var _rollback_button: Button
+var _rollback_dialog: ConfirmationDialog
+
+## "Roll Back to vX" on the dialog whenever a copy from before an update is kept.
+func _show_rollback_button() -> void:
+	var backup := JuiceeUpdater.latest_backup()
+	if not _rollback_button:
+		_rollback_button = _update_dialog.add_button("Roll Back", false, "rollback")
+		_update_dialog.custom_action.connect(func(action: StringName) -> void:
+			if action == &"rollback":
+				_update_dialog.hide()
+				_confirm_rollback())
+	_rollback_button.visible = not backup.is_empty()
+	if not backup.is_empty():
+		_rollback_button.text = "Roll Back to v%s" % backup.version
+
+func _confirm_rollback() -> void:
+	var backup := JuiceeUpdater.latest_backup()
+	if backup.is_empty():
+		return
+	if not _rollback_dialog:
+		_rollback_dialog = ConfirmationDialog.new()
+		_rollback_dialog.title = "Roll back Juicee"
+		_rollback_dialog.dialog_autowrap = true
+		_rollback_dialog.min_size = Vector2i(Vector2(440, 0) * JuiceeEditorUtil.EDSCALE)
+		add_child(_rollback_dialog)
+	_rollback_dialog.dialog_text = ("Put addons/juicee/ back to v%s, as it was before the last update?\n\n"
+		+ "Files that update added are removed; your own files in the folder stay.\n"
+		+ "Restart the editor afterwards.") % backup.version
+	_rollback_dialog.ok_button_text = "Roll Back"
+	for sig_dict in _rollback_dialog.confirmed.get_connections():
+		_rollback_dialog.confirmed.disconnect(sig_dict.callable)
+	_rollback_dialog.confirmed.connect(func() -> void:
+		if JuiceeUpdater.restore_backup(backup.path):
+			JuiceeUpdater.forget_backup(backup.path)
+			_show_update_status("Rolled back to v%s.\n\nRestart the editor for it to take effect." % backup.version)
+		else:
+			_show_update_status("Could not roll back. The copy is still in\n%s" % ProjectSettings.globalize_path(backup.path)),
+		CONNECT_ONE_SHOT)
+	_rollback_dialog.popup_centered()
 
 func _on_update_check_completed(latest: String, current: String, release_data: Dictionary) -> void:
 	var cmp := JuiceeUpdater.compare_versions(latest, current)
@@ -105,8 +143,8 @@ func _confirm_update(latest: String, release_data: Dictionary) -> void:
 		+ "for anything marked as a behavior change.\n\n"
 		+ "Your saved sequences and graphs ([code].tres[/code]) are left alone, and so is any "
 		+ "code that calls Juicee. Only the addon folder is replaced.\n\n"
-		+ "[color=#b0b0b0]Commit or back up your project first if you have local edits inside "
-		+ "[code]addons/juicee/[/code], they will be lost.[/color]"
+		+ "The current version is copied first, so Roll Back can put it back, your own files "
+		+ "in [code]addons/juicee/[/code] included."
 	) % latest
 
 	for sig_dict in _update_warn_dialog.confirmed.get_connections():
@@ -121,7 +159,7 @@ func _on_update_check_failed(message: String) -> void:
 	_show_update_status("Could not check for updates.\n\n%s" % message)
 
 func _on_update_install_completed() -> void:
-	_show_update_status("Update installed.\n\nRestart the editor (or disable + re-enable the plugin) for changes to take effect.")
+	_show_update_status("Update installed.\n\nRestart the editor (or disable + re-enable the plugin) for changes to take effect.\n\nThe version from before is kept: Roll Back puts it back if anything goes wrong.")
 
 func _on_update_install_failed(message: String) -> void:
 	_show_update_status("Update failed.\n\n%s" % message)

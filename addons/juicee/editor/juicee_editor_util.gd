@@ -51,7 +51,7 @@ static func bold_label(label: Label) -> void:
 	if f:
 		label.add_theme_font_override("font", f)
 
-# --- @export docstrings ------------------------------------------------------
+#region @export docstrings
 
 static var _property_doc_cache: Dictionary = {}
 
@@ -348,3 +348,4 @@ static func _is_effect_script(script: Script) -> bool:
 			return true
 		s = s.get_base_script()
 	return false
+#endregion

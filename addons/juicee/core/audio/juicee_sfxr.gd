@@ -33,7 +33,7 @@ enum Category {
 	RANDOM,      ## Fully randomized - different every seed.
 }
 
-# --- sfxr parameters (all normalized, mostly 0..1) ---------------------------
+#region sfxr parameters (all normalized, mostly 0..1)
 var wave_type: int = 0          # 0 square, 1 sawtooth, 2 sine, 3 noise
 var p_env_attack: float = 0.0
 var p_env_sustain: float = 0.3
@@ -70,8 +70,9 @@ const MASTER_VOLUME := 1.0
 
 func _init() -> void:
 	_rng.randomize()
+#endregion
 
-# --- Static convenience ------------------------------------------------------
+#region Static convenience
 
 ## Generate a sound of [param category]. [param seed_value] of 0 = fresh random
 ## variation; any non-zero value reproduces the same sound every time.
@@ -89,8 +90,9 @@ static func make(category: Category, seed_value: int = 0) -> AudioStreamWAV:
 		Category.BLIP_SELECT: g.preset_blip_select()
 		Category.RANDOM:      g.preset_random()
 	return g.generate()
+#endregion
 
-# --- Randomization helpers (match sfxr's frnd / rnd) -------------------------
+#region Randomization helpers (match sfxr's frnd / rnd)
 
 func _frnd(range_max: float) -> float:
 	return _rng.randf() * range_max
@@ -110,8 +112,9 @@ func _reset_params() -> void:
 	p_lpf_freq = 1.0; p_lpf_ramp = 0.0; p_lpf_resonance = 0.0
 	p_hpf_freq = 0.0; p_hpf_ramp = 0.0
 	p_sound_vol = 0.5
+#endregion
 
-# --- Preset parameter recipes (ported from sfxr) -----------------------------
+#region Preset parameter recipes (ported from sfxr)
 
 func preset_pickup_coin() -> void:
 	_reset_params()
@@ -269,8 +272,9 @@ func preset_random() -> void:
 	p_repeat_speed = _frnd(1.0)
 	p_arp_speed = _frnd(2.0) - 1.0
 	p_arp_mod = _frnd(2.0) - 1.0
+#endregion
 
-# --- Synthesis ---------------------------------------------------------------
+#region Synthesis
 
 ## Render the current parameters to a mono 16-bit [AudioStreamWAV].
 func generate() -> AudioStreamWAV:
@@ -504,3 +508,4 @@ func _to_wav(samples: PackedFloat32Array) -> AudioStreamWAV:
 	stream.stereo = false
 	stream.data = data
 	return stream
+#endregion

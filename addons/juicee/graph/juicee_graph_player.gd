@@ -43,6 +43,8 @@ static func run(resource: JuiceeGraphResource, context: Node, observer := Callab
 	if not is_instance_valid(context) or not context.is_inside_tree():
 		push_warning("JuiceeGraphPlayer: the node to play on is not in the scene tree")
 		return
+	if resource.saved_format() < JuiceeGraphResource.FORMAT:
+		resource.migrate()
 	var trigger := resource.find_trigger()
 	if not trigger:
 		push_warning("JuiceeGraphPlayer: graph has no Trigger node")
@@ -66,9 +68,8 @@ func _alive() -> bool:
 		return false
 	return not _keep_going.is_valid() or bool(_keep_going.call())
 
-## Whether this walk has not said `message` yet. A cycle through a Condition that cannot be read
-## passes it 256 times a frame, and as many warnings a frame, each printed with its backtrace,
-## made one frame take close to two seconds, measured.
+## Whether this walk has not said `message` yet: a cycle through a broken Condition would say it
+## hundreds of times a frame.
 func _first_time(message: String) -> bool:
 	if _said.has(message):
 		return false

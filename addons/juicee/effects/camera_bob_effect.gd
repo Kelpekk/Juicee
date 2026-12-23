@@ -43,11 +43,7 @@ func _apply(context: Node, intensity_mult: float) -> void:
 		_warn("JuiceeCameraBobEffect: no Camera2D in viewport")
 		return
 
-	# `offset` and not `position`. Camera2D adds offset on top of wherever the camera
-	# actually is, so a shake composes with a camera that is following something.
-	# Writing position instead pins the camera to where it stood when the effect
-	# started: measured on a camera moving the way a follow script moves one, this
-	# dragged the view back by 228px mid-effect. JuiceeShakeEffect already used offset.
+	# `offset`, not `position`: Camera2D adds it on top of wherever a following camera is.
 	var original_pos: Vector2 = _capture_offset(cam, "offset")
 	# Camera2D ignores its own rotation by default, so a roll needs that turned off.
 	var rolling := roll_degrees > 0.0

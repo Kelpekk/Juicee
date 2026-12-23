@@ -47,7 +47,7 @@ func _apply(context: Node, intensity_mult: float) -> void:
 	var ctrl := context as Control
 	if ctrl:
 		_capture_state(ctrl, "pivot_offset")
-		ctrl.pivot_offset = ctrl.size * 0.5
+		ctrl.pivot_offset = _centre_pivot(ctrl)
 
 	var tween := _track(context.create_tween()).set_parallel(true)
 	# ease_curve (advanced) overrides the built-in spring when set.

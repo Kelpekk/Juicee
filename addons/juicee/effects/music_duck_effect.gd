@@ -36,8 +36,7 @@ func _apply(context: Node, intensity_mult: float) -> void:
 		_warn("JuiceeMusicDuckEffect: bus '%s' not found" % bus)
 		return
 
-	# Held on the state stack: ducks and tremolos on one bus all come back to its volume from
-	# before the first of them, where each used to restore the volume it found, ducked or not.
+	# On the state stack, so ducks and tremolos on one bus return to its volume from before the first.
 	var level := _bus_volume(bus)
 	var original_db: float = _capture_state(level, "volume_db")
 	var effective_duck_db: float = duck_db * intensity_mult

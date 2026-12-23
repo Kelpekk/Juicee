@@ -49,7 +49,7 @@ func _apply(context: Node, intensity_mult: float) -> void:
 	if pivoted:
 		var c := context as Control
 		_capture_state(c, "pivot_offset")
-		c.pivot_offset = c.size * 0.5
+		c.pivot_offset = _centre_pivot(c)
 
 	var base: float = _capture_offset(context, "rotation")
 	var use_pivot := pivot != Vector2.ZERO

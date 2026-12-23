@@ -10,7 +10,7 @@ class_name JuiceeEffectCatalog
 ##
 ## Pure data and pure functions. Nothing here touches a Node.
 
-# --- Category & description registry -----------------------------------------
+#region Category & description registry
 # Maps effect script basename -> (category, description) for the popup search list.
 # Effects that override get_category_name()/get_description() take precedence over this.
 # Order of CATEGORY_ORDER controls section display order.
@@ -113,18 +113,8 @@ static func required_param(basename: String) -> String:
 
 const CATEGORY_ORDER := ["Screen", "Camera", "Object", "Text", "Time", "Audio", "Physics", "Flow", "Misc"]
 
-## One colour per category, in one place. Effects don't pick their own any more:
-## the base class reads this, so a new effect is coloured correctly for free and
-## the palette can be changed here without touching a hundred files.
-##
-## Colour means category. The 2D / 3D badge on the titlebar means dimension. They
-## used to fight over the same signal, which is why Screen and Camera were both
-## purple while Object was three different blues.
-## Hues are spread around the wheel and checked against each other perceptually
-## (CIE Lab deltaE), not by eye. The closest pair sits at dE 28, comfortably past
-## the ~20 where two colours stop being tellable apart at a glance. The old palette
-## had amber and yellow almost on top of each other, and indigo indistinguishable
-## from blue. Trigger's green is part of this budget: it shares the canvas.
+## One colour per category, read by the base class, so a new effect is coloured for free. Colour
+## means category and the 2D / 3D badge means dimension; the closest two hues sit at CIE Lab dE 28.
 const CATEGORY_COLORS := {
 	"Screen":  Color(0.76, 0.30, 0.95),   # violet
 	"Camera":  Color(0.22, 0.44, 0.98),   # blue
@@ -530,21 +520,9 @@ static func restrictive_dims(basename: String) -> Array:
 	var dims: Array = EFFECT_DIMENSIONS.get(basename, [])
 	return dims if dims.size() == 1 else []
 
-## Effects that write a captured property directly from a manual loop, one value per
-## iteration, instead of handing it to a tween.
-##
-## The two do not share a property peacefully, and the loop side is the one that loses.
-## A tween writes later in the frame and overwrites whatever the loop just set, so the
-## loop's contribution never survives to be drawn: measured, a Wiggle with a 6 px
-## amplitude running under a Position tween moved its node 0.000 px. Two tweens hand
-## over smoothly (0.055 of movement at the handover against 0.079 for one effect's own
-## return), so only the loop side is worth flagging. Loops that move a property by an offset
-## add up with each other (JuiceeEffect._write_offset()), so those meeting is not flagged either.
-##
-## Read off the sources rather than guessed at, and `temp/test_stacking.gd` re-derives
-## it and fails if this list and the code have drifted apart. Time Scale writers are
-## deliberately absent: Hit Stop and Freeze Frame contend over `Engine.time_scale` by
-## design and are ref-counted for it.
+## Effects that write a captured property from a loop rather than a tween. A tween writes later in
+## the frame and wins, so _warn_if_overwritten() flags the pair; offset loops add up and are not
+## listed, nor Hit Stop and Freeze Frame, which share Engine.time_scale by design.
 const LOOP_WRITERS: Dictionary = {
 	"ambient_flash_effect": true,
 	"breathe_effect": true,
@@ -569,3 +547,4 @@ const LOOP_WRITERS: Dictionary = {
 ## Whether this effect drives its target from a manual loop. See LOOP_WRITERS.
 static func writes_in_loop(basename: String) -> bool:
 	return LOOP_WRITERS.has(basename)
+#endregion

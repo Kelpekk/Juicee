@@ -26,7 +26,7 @@ const HOVER_DESCRIPTION_SETTING := "juicee/preview/hover_show_description"
 ## across filled background and grid instead of sliding the transparent viewport edge in.
 const PREVIEW_MARGIN := 120
 
-# --- Layout refs --------------------------------------------------------------
+#region Layout refs
 var _name_label:       Label
 var _category_label:   Label
 var _desc_label:       Label
@@ -56,8 +56,9 @@ var _preview_sep:       Control
 var _log_label:         RichTextLabel
 ## The Output section and the divider above it, hidden where nothing can log to it.
 var _log_parts:         Array[Control] = []
+#endregion
 
-# --- Internal state -----------------------------------------------------------
+#region Internal state
 var _show_delay_timer: Timer   # fires after ~0.42s; shows + fades in the panel
 var _hide_timer:       Timer   # fires after ~0.15s; kicks off the fade-out
 var _anim_tween:       Tween = null
@@ -88,8 +89,9 @@ const _NO_VISUAL := {
 	"set_active_effect": "a node of yours to switch",
 	"shader_parameter_effect": "a ShaderMaterial of yours",
 }
+#endregion
 
-# --- Setup --------------------------------------------------------------------
+#region Setup
 
 func _ready() -> void:
 	JuiceeEditorUtil.english_only(self)
@@ -150,7 +152,7 @@ func _build_layout() -> void:
 	vbox.add_theme_constant_override("separation", int(0 * JuiceeEditorUtil.EDSCALE))
 	add_child(vbox)
 
-	# -- Header ----------------------------------------------------------------
+	# Header
 	var base2 := Color(0.20, 0.20, 0.22)
 	if Engine.is_editor_hint():
 		var et2 := EditorInterface.get_editor_theme()
@@ -181,7 +183,7 @@ func _build_layout() -> void:
 	_category_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	hdr_row.add_child(_category_label)
 
-	# -- Description -----------------------------------------------------------
+	# Description
 	var desc_m := MarginContainer.new()
 	desc_m.add_theme_constant_override("margin_left",   int(10 * JuiceeEditorUtil.EDSCALE))
 	desc_m.add_theme_constant_override("margin_right",  int(10 * JuiceeEditorUtil.EDSCALE))
@@ -202,7 +204,7 @@ func _build_layout() -> void:
 	_preview_sep = _hsep()
 	vbox.add_child(_preview_sep)
 
-	# -- Preview area ----------------------------------------------------------
+	# Preview area
 	_preview_container = SubViewportContainer.new()
 	_preview_container.custom_minimum_size = Vector2(PANEL_WIDTH, PREVIEW_H) * JuiceeEditorUtil.EDSCALE
 	_preview_container.stretch = true
@@ -219,7 +221,7 @@ func _build_layout() -> void:
 	var log_sep := _hsep()
 	vbox.add_child(log_sep)
 
-	# -- Log -------------------------------------------------------------------
+	# Log
 	var log_hdr_m := MarginContainer.new()
 	log_hdr_m.add_theme_constant_override("margin_left",   int(10 * JuiceeEditorUtil.EDSCALE))
 	log_hdr_m.add_theme_constant_override("margin_right",  int(10 * JuiceeEditorUtil.EDSCALE))
@@ -413,8 +415,9 @@ func _hsep() -> HSeparator:
 	var s := HSeparator.new()
 	s.add_theme_color_override("color", Color(0.28, 0.28, 0.40, 0.55))
 	return s
+#endregion
 
-# --- Public API ---------------------------------------------------------------
+#region Public API
 
 ## Show the panel for a JuiceeEffect (graph block or inspector card). `target` is the node the
 ## effect will play on, when it is known: the preview then plays on a copy of its sprite.
@@ -529,8 +532,9 @@ func force_hide() -> void:
 	_preview_gen += 1  # cancel any running preview loop
 	modulate.a = 0.0
 	hide()
+#endregion
 
-# --- Animation helpers --------------------------------------------------------
+#region Animation helpers
 
 ## The graph editor. A Control only draws in its own window, so over a floating graph the panel
 ## moves under it, and back to the base control otherwise.
@@ -603,8 +607,9 @@ func _stop_anim() -> void:
 	if _anim_tween and _anim_tween.is_valid():
 		_anim_tween.kill()
 	_anim_tween = null
+#endregion
 
-# --- Positioning --------------------------------------------------------------
+#region Positioning
 
 func _position_near(src: Rect2) -> void:
 	var vp := get_viewport_rect().size
@@ -640,8 +645,9 @@ func _clear_log() -> void:
 func _show_log(on: bool) -> void:
 	for part in _log_parts:
 		part.visible = on
+#endregion
 
-# --- Live preview -------------------------------------------------------------
+#region Live preview
 
 func _start_preview(effect: JuiceeEffect, category: String, target: Node = null) -> void:
 	_set_stand_in(target if category != "Text" else null)
@@ -1003,3 +1009,4 @@ func _run_preview_loop(effect: JuiceeEffect, category: String, my_gen: int) -> v
 
 	if _preview_gen == my_gen:
 		_reset_subject()
+#endregion

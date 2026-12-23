@@ -113,7 +113,7 @@ static func _flag(v: Variant) -> bool:
 			return float(v) != 0.0
 	return false
 
-# --- Internal API used by JuiceeEffect ----------------------------------------
+#region Internal API used by JuiceeEffect
 
 ## Returns true if the effect type is allowed under current settings.
 ## Pass one of the TAG_* constants below.
@@ -145,8 +145,9 @@ func density_scale() -> float:
 			return 0.7
 		_:
 			return 1.0
+#endregion
 
-# --- Tag constants - assigned to effects via get_accessibility_tag() ----------
+#region Tag constants - assigned to effects via get_accessibility_tag()
 
 const TAG_NONE       := 0   # No accessibility concern (audio, time, flow, etc.)
 const TAG_FLASH      := 1   # Flash, StrobeLight, AmbientFlash, Flicker, GlowPulse, ScreenTint
@@ -154,3 +155,4 @@ const TAG_SCREENSHAKE := 2  # Shake, Shake3D, DirectionalShake, Recoil, CameraBo
 const TAG_CHROMATIC  := 3   # Chromatic, Glitch
 const TAG_MOTION     := 4   # CinematicBars. No switch of its own; reduced_motion scales it like everything else
 const TAG_HAPTIC     := 5   # Rumble, and anything else that reaches the player physically
+#endregion

@@ -35,9 +35,49 @@ var _paused: bool = false
 ## editing it by hand only breaks the graph.
 @export_storage var graph_connections: PackedStringArray = []
 
+## The shape sequences are saved in. Raise it with a step in migrate() whenever the shape changes.
+## A step must leave current data alone: a file a script saved can say 0 and hold the new shape.
+const FORMAT := 1
+
+## Brings a sequence saved in an older shape up to FORMAT, in memory; saving writes the new shape.
+## Format 0 (2.0.1 and earlier) and 1 hold the same fields, so there is no step yet.
+func migrate() -> void:
+	_format_seen = true
+	_loaded_format = FORMAT
+
+## The format this sequence was saved in: 0 for a file from before formats were numbered, FORMAT
+## for one made in memory.
+func saved_format() -> int:
+	if not _format_seen and resource_path.is_empty():
+		# Made in memory, so current. Remembered, since a save then gives it a path.
+		_format_seen = true
+		_loaded_format = FORMAT
+	return _loaded_format if _format_seen else 0
+
+# Always written, so a file says which shape it holds; a default value would be left out.
+var _loaded_format := 0
+var _format_seen := false
+
+func _get_property_list() -> Array[Dictionary]:
+	return [{"name": "format_version", "type": TYPE_INT, "usage": PROPERTY_USAGE_STORAGE}]
+
+func _get(property: StringName) -> Variant:
+	if property == &"format_version":
+		return saved_format()  # the shape the data is in, so an unmigrated save stays honest
+	return null
+
+func _set(property: StringName, value: Variant) -> bool:
+	if property == &"format_version":
+		_loaded_format = int(value)
+		_format_seen = true
+		return true
+	return false
+
 ## Plays the sequence on `context`. Optional `params` dict is forwarded to each effect's
 ## apply() so effects can react to runtime data (hit direction, damage, etc).
 func play(context: Node, params: Dictionary = {}) -> void:
+	if saved_format() < FORMAT:
+		migrate()
 	# A play started while another is running replaces it, as an effect's does: the older one
 	# stops at its next step rather than carrying on beside the new one, sharing its flags. A
 	# pause belonged to that play. A sequence with no steps plays too, and ends at once, so

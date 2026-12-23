@@ -935,7 +935,7 @@ func _build_props_panel() -> Control:
 
 	return panel
 
-# --- Undo/Redo internal helpers ----------------------------------------------
+#region Undo/Redo internal helpers
 # These are called by EditorUndoRedoManager on Ctrl+Z / Ctrl+Y.
 # They operate directly on _resource + sync the visual graph.
 
@@ -1017,8 +1017,9 @@ func _push_live(effect: JuiceeEffect, pname: String, value: Variant) -> void:
 	if effect.resource_path.is_empty():
 		return
 	debugger_plugin.call("send_to_game", "juicee_tune:set", [effect.resource_path, pname, value])
+#endregion
 
-# --- Graph operations ---------------------------------------------------------
+#region Graph operations
 
 func _new_graph() -> void:
 	_resource = JuiceeGraphResource.new()
@@ -1208,8 +1209,9 @@ func _ur_restore_nodes(datas: Array, conns: PackedStringArray) -> void:
 	_resource.connections = conns.duplicate()
 	_rebuild_graph()
 	_mark_dirty()
+#endregion
 
-# --- File I/O -----------------------------------------------------------------
+#region File I/O
 
 func _save() -> void:
 	if _resource_path.is_empty():
@@ -1231,6 +1233,8 @@ func _on_file_dialog_selected(path: String) -> void:
 func _do_save(path: String) -> void:
 	# Every position in the editor is at 100%, whether the graph was new or converted on opening.
 	_resource.positions_at_100 = true
+	# FLAG_CHANGE_PATH sets the path before writing, so a new graph would be saved as format 0.
+	_resource.migrate()
 	# The graph and its effects take the file's paths, so a running game can address them:
 	# the live highlight and live tuning both go by path.
 	var err := ResourceSaver.save(_resource, path,
@@ -1285,7 +1289,7 @@ func _on_open_path_selected(path: String) -> void:
 	var res := load(path)
 	if res is JuiceeGraphResource:
 		_resource = res
-		_resource.convert_old_positions(JuiceeEditorUtil.EDSCALE)
+		_resource.migrate(JuiceeEditorUtil.EDSCALE)
 		_resource_path = path
 		_dirty = false
 		_file_label.text = path.get_file()
@@ -1345,8 +1349,9 @@ func _mark_dirty() -> void:
 	if not _dirty:
 		_dirty = true
 		_file_label.text = ("* " + _file_label.text) if not _file_label.text.begins_with("* ") else _file_label.text
+#endregion
 
-# --- Signal handlers ----------------------------------------------------------
+#region Signal handlers
 
 func _on_connection_request(from_node: StringName, from_port: int, to_node: StringName, to_port: int) -> void:
 	if not _is_valid_connection(str(from_node), str(to_node)):
@@ -1494,8 +1499,9 @@ func _on_block_dragged(from: Vector2, to: Vector2, block: JuiceeGraphBlock) -> v
 		undo_redo.add_do_method(self, "_ur_move_node", block.node_data.id, gto)
 		undo_redo.add_undo_method(self, "_ur_move_node", block.node_data.id, gfrom)
 		undo_redo.commit_action(false)
+#endregion
 
-# --- Copy / Paste / Duplicate -------------------------------------------------
+#region Copy / Paste / Duplicate
 
 ## Ctrl+C - snapshot the selected nodes (deep-copied) plus the connections that
 ## are internal to that set, into the clipboard.
@@ -1845,8 +1851,9 @@ func _ur_unpaste(new_ids: PackedStringArray) -> void:
 	_mark_dirty()
 	_show_props_placeholder()
 	_selected_block = null
+#endregion
 
-# --- Helpers ------------------------------------------------------------------
+#region Helpers
 
 func _toolbar_btn(label: String, callback: Callable, icon_name: String = "") -> Button:
 	var btn := Button.new()
@@ -2270,8 +2277,9 @@ func _zoom_to_fit() -> void:
 	_graph.zoom = zoom
 	var center := (min_p + max_p) * 0.5
 	_graph.scroll_offset = center * zoom - _graph.size * 0.5
+#endregion
 
-# --- Block hover handlers -----------------------------------------------------
+#region Block hover handlers
 
 func _on_block_hovered(block: JuiceeGraphBlock) -> void:
 	_hovered_block = block
@@ -2303,8 +2311,9 @@ func _on_graph_node_move_begin() -> void:
 	_hovered_block = null
 	if is_instance_valid(hover_panel):
 		hover_panel.call("force_hide")
+#endregion
 
-# --- Live debugger callbacks (called from JuiceeDebuggerPlugin) ---------------
+#region Live debugger callbacks (called from JuiceeDebuggerPlugin)
 
 func _debugger_on_block_fire(resource_path: String, node_id: String) -> void:
 	if not _resource or _resource.resource_path != resource_path:
@@ -2333,8 +2342,9 @@ func _debugger_on_block_end(resource_path: String, node_id: String) -> void:
 		block.set_debug_active(false)
 		if is_instance_valid(hover_panel) and block == _hovered_block:
 			hover_panel.call("add_log_entry", "✓ Done")
+#endregion
 
-# --- Properties panel --------------------------------------------------------
+#region Properties panel
 # Selecting a block is the editor's business, drawing its parameters is the
 # panel's. These keep the two in step from one place, so every call site reads the
 # same as it did before the panel moved out.
@@ -2349,3 +2359,4 @@ func _show_props_placeholder() -> void:
 func _clear_props() -> void:
 	# Nothing selected is the placeholder's job; a bare title read as a panel that failed to load.
 	_props.show_placeholder()
+#endregion

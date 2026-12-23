@@ -2,6 +2,25 @@
 
 All notable changes to **Juicee** are documented here. Format loosely follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [2.0.2], 2026-12-23
+
+An update about updating: from now on you can go back to the version you had, and files saved by older releases are checked to load the way they were saved. One fix plays differently: effects on a Control with a Pivot Offset Ratio turn around its centre.
+
+### Added
+
+- **The Update button keeps a copy of the version you had.** Before it installs anything it zips `addons/juicee/`, your own files in there too, into the project's user folder, and **Roll Back** in the updater puts it back and removes what the update added. The last three copies are kept. The update to 2.0.2 itself still runs on the old updater, so this works from the next one on.
+- **An update that needs a newer Godot than yours is refused** before anything is written, and it says which version it needs.
+- **Graphs and sequences remember which format they were saved in.** An older file is upgraded when it is opened or played, so a later release can change how they are stored without breaking yours. Files saved by every release since 1.0.0 were loaded back and checked value by value.
+- **`_renamed_properties()` for custom effects**: list a property's old name and files saved before the rename keep their value. Blur's old `blur_amount` goes through it now.
+
+### Changed
+
+- **The addon's scripts mark their sections with `#region`**, so they fold in Godot's script editor.
+
+### Fixed
+
+- **Pop In, Scale, Pulse, Button Punch, Sway and Text Wobble turn a Control around its centre when it has a Pivot Offset Ratio.** Godot 4.6 adds that ratio on top of the pivot these effects set, so a button with a ratio of 0.5 grew from its bottom-right corner instead. Raised by angrychill in #22.
+
 ## [2.0.1], 2026-11-13
 
 Mostly fixes, and the graph's wires now do what they show. One thing plays differently: a graph with two wires on one output plays both blocks now, where 2.0.0 played only the first.

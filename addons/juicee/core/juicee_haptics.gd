@@ -1,20 +1,7 @@
 @tool
 class_name JuiceeHaptics
-## The only thing in Juicee that calls Input.start_joy_vibration.
-##
-## Godot's rumble API replaces rather than mixes, and one stop_joy_vibration
-## silences everything. Measured on an XInput pad: a rumble running at 0.9 that is
-## overlapped by a 0.1 one drops to 0.1, and stays at 0.1 after the short one has
-## finished. So a landing thump lands on top of a crash and takes 89% of it away,
-## then leaves the wrong value on the controller.
-##
-## There is no way to fix that from the calling side, because two writers to a
-## replacing API is the bug. One writer is the fix: effects hand their rumble here,
-## this holds them all, and issues one call per device per frame.
-##
-## Kept deliberately small. Godot exposes two motor magnitudes and a duration, with
-## no frequency channel of any kind, so there is no richer model to build - anything
-## with a `frequency` parameter would be a lie in the signature.
+## The only thing in Juicee that calls Input.start_joy_vibration. Godot's rumble replaces instead of
+## mixing, so effects hand theirs here and it sends the strongest, once per device per frame.
 extends Node
 
 ## How the overlapping rumbles combine. Max rather than sum: two medium hits
@@ -91,7 +78,7 @@ func _silence_untouched(now: Dictionary) -> void:
 	if now.is_empty():
 		_touched = {}
 
-# --- API ---------------------------------------------------------------------
+#region API
 
 ## Add a rumble to the mix. The handle it returns can be stopped early; ignoring it
 ## is fine, the rumble expires on its own.
@@ -122,3 +109,4 @@ func stop_all(device: int = -1) -> void:
 ## How many rumbles are currently in the mix. For tests and debug overlays.
 func active_count() -> int:
 	return _active.size()
+#endregion

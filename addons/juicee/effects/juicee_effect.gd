@@ -88,13 +88,8 @@ func _px(value: float) -> float:
 ## persist at runtime, only their editor visibility is gated.
 const ADVANCED_SETTING := "juicee/advanced_properties"
 
-## Extra folders the editor scans for effects, on top of the addon's own.
-##
-## Keeping a custom effect in `addons/juicee/effects/` is what the docs used to say,
-## and it loses the file: the Asset Library refuses to overwrite conflicting files, so
-## the standard way to update an addon is to delete its folder and install again.
-## Anything of yours in there goes with it. Point this at a folder of your own and the
-## picker in the Inspector and the graph's add-node popup both list what is in it.
+## Extra folders the editor scans for effects, on top of the addon's own. Keep your effects there:
+## an update writes over addons/juicee/ and a reinstall deletes it.
 const EFFECT_FOLDERS_SETTING := "juicee/effect_folders"
 
 static func advanced_enabled() -> bool:
@@ -589,7 +584,7 @@ func _start_child(child: JuiceeEffect, context: Node, params: Dictionary) -> boo
 	if not refused.is_empty():
 		_warn("%s: %s" % [_class_label(), refused])
 		return false
-	# Stopping the composite stops what it started: a stopped Chain used to leave its shake going.
+	# Stopping the composite stops what it started.
 	if not _stop_cleanup.has(child.stop):
 		_on_stop(child.stop)
 	return true
@@ -753,8 +748,7 @@ func apply(context: Node, params: Dictionary = {}) -> void:
 	# returned - keep this effect alive across the play so the GC can't reap it.
 	_alive_keep()
 
-	# A node that is not in the scene yet is the other way a play does nothing, and every _apply
-	# used to check for itself and return without a word.
+	# A node not in the scene yet: say so rather than do nothing.
 	if not context or not context.is_inside_tree():
 		_warn("%s: the node it played on is not in the scene tree" % _class_label())
 		_pending_start = false
@@ -967,14 +961,8 @@ func _writes_in_loop() -> bool:
 		_loop_writer = 1 if JuiceeEffectCatalog.writes_in_loop(basename) else 0
 	return _loop_writer == 1
 
-## Two effects on one property is fine when both use tweens: the later one picks the
-## value up from where it is and carries on. It is not fine when one of them writes
-## from a loop, because a tween writes later in the frame and overwrites it outright -
-## measured at a Wiggle contributing 0.000 px of its 6 px amplitude. That failure is
-## silent, and an effect that does nothing with nothing said is the worst kind, so say
-## it here rather than leaving it to be discovered. Loops that all move the property by an
-## offset are fine too: they add up (_capture_offset()). The message names no counts, so the
-## same pair met again is the same message and is not printed again for a while.
+## Warns when a loop and a tween write one property: the tween writes later in the frame, so the
+## loop shows nothing. Offset loops add up and are fine. A pair is not reported again for a while.
 func _warn_if_overwritten(target: Object, property: String) -> void:
 	var counts := JuiceeStateStack.hold_counts(target, property)
 	if counts.x < 2 or counts.y < 1 or JuiceeStateStack._offset_holders(target, property) >= counts.x:
@@ -1007,9 +995,7 @@ func _target_label(target: Object) -> String:
 ## Pass restore=false to keep the property at its current value instead of restoring
 ## the captured original - for effects that intentionally leave a permanent change.
 func _release_state(target: Variant, property: String, restore: bool = true) -> void:
-	# Variant, not Object. The end of a play calls this whether or not its node survived the
-	# play, and GDScript refuses a freed instance passed to an Object parameter before this
-	# body runs, so the "stop() already released it" path below never got the case it is for.
+	# Variant, not Object: the node may be freed by now, and an Object parameter refuses a freed one.
 	for i in _state_captures.size():
 		if _state_captures[i][0] == target and _state_captures[i][1] == property:
 			var from_loop: bool = _state_captures[i][2]
@@ -1436,20 +1422,8 @@ func _copy_sprite_look(from: Node2D, ghost: Sprite2D) -> bool:
 	ghost.flip_v = from.get("flip_v")
 	return true
 
-## Smooth noise for the camera shakes (Shake, Shake 3D, Directional Shake), one lane per axis.
-##
-## Until this existed each shake built its own FastNoiseLite at Godot's default frequency of
-## 0.01 and walked it about 10 units a second, so a 0.3s shake covered 3% of one wave of
-## noise, and it started on a lattice point, where Perlin is exactly zero. Measured at 60fps
-## over a second with no decay: a default 8px Shake moved the camera 0.07 to 0.38px and
-## crossed its rest position once, while the random mode next to it moved 7.6px and crossed
-## it seven times. The noise mode is the default, so out of the box the shakes barely moved.
-##
-## This is plain Perlin, one cell per unit, so how fast it moves is how far it walks.
-## Measured, Godot's Perlin crosses zero 1.4 times a cell and peaks near 0.7, so a shake
-## walks frequency / 2.8 cells a second, which crosses zero half `frequency` times a second
-## the way the random mode does, and the value is scaled by 1.4 to reach the same maximum.
-## Turning use_noise on changes how a shake moves, not how fast or how far.
+## Smooth noise for the camera shakes, one lane per axis: plain Perlin walked at frequency / 2.8
+## cells a second and scaled by 1.4, so it moves as fast and as far as the random mode.
 static func _shake_noise() -> FastNoiseLite:
 	var n := FastNoiseLite.new()
 	n.noise_type = FastNoiseLite.TYPE_PERLIN
@@ -1470,33 +1444,8 @@ static func _shake_noise_at(noise: FastNoiseLite, start: float, lane: int,
 ## smoothness the noise is there for.
 const SHAKE_NOISE_STEP := 1.0 / 120.0
 
-## Wait `step` seconds and report how much time that actually took.
-##
-## A loop that waits on `create_timer(step)` and then adds `step` to its own clock runs
-## slow, because a SceneTreeTimer cannot fire in the middle of a frame: it rounds up to the
-## next one. At 30fps a step of 1/24 of a second waits two frames, 0.0667s, while the loop
-## credits itself 0.0417. Measured before this existed, at 30fps: a Shake asking for 0.34s
-## held its camera 0.60s, a Wobble Rotation asking for 0.5s ran 1.03s, a Jelly Wobble asking
-## for 0.6s ran 1.20s. Duration is the number a person fits an effect into a beat with, and
-## everything timed against it came apart, including effects landing on top of each other.
-##
-## The wait itself is unchanged, deliberately. Awaiting frames instead would move the write
-## to after the tweens in the frame, which silently reverses which one wins when a tween and
-## a loop hold the same property, and that is a documented behaviour with a warning built on
-## it. So the timer stays and only the arithmetic is corrected: credit the frames the wait
-## actually took.
-##
-## Counted, not predicted. This used to credit the step rounded up to whole frames, which is
-## right until the step is a whole number of frames, and at 60fps the usual ones are: 1/15,
-## 1/20 and 1/10 of a second are 4, 3 and 6 frames. There the float left over in the timer
-## fires it a frame late more often than not (measured at 60fps: a 4 frame step took 5
-## frames 11 times in 12, a 3 frame step took 4 every time, a 2 frame step took 2), so a one
-## second Shake at the default frequency ran for 1.33s.
-##
-## The nanosecond on the end is for the loops that add these up: thirty 1 frame steps at
-## 30fps come to 0.9999999999999999 in floating point, which is less than a duration of 1.0,
-## and would run a thirty-first. A nanosecond a step is far below anything a frame can show
-## and always enough to carry the sum over.
+## Waits `step` seconds and returns how long that really took: a timer only fires on a frame, so a
+## loop adding `step` itself runs slow. The extra nanosecond keeps float error from adding a step.
 func _wait_step(tree: SceneTree, step: float) -> float:
 	var frame: float = maxf(tree.root.get_process_delta_time(), 0.0001)
 	var before := Engine.get_process_frames()
@@ -1601,6 +1550,24 @@ func cooldown_remaining() -> float:
 	if cooldown <= 0.0:
 		return 0.0
 	return maxf(0.0, cooldown - (unscaled_seconds() - _last_apply_time))
+
+## The pivot_offset that puts a Control's pivot at its centre. Godot 4.6 adds pivot_offset_ratio
+## on top of it, so a ratio the user set is taken back out.
+static func _centre_pivot(ctrl: Control) -> Vector2:
+	var ratio: Variant = ctrl.get("pivot_offset_ratio")
+	return ctrl.size * (Vector2(0.5, 0.5) - (ratio if ratio is Vector2 else Vector2.ZERO))
+
+## Old names of this effect's stored properties, as {old: new}. Godot drops a .tres key it does
+## not know without a word, so a renamed property lists its old name here and keeps its value.
+func _renamed_properties() -> Dictionary:
+	return {}
+
+func _set(property: StringName, value: Variant) -> bool:
+	var renamed := _renamed_properties()
+	if renamed.has(property):
+		set(renamed[property], value)
+		return true
+	return false
 
 ## What capitalize() gets wrong, longest first so "Fov 3d" is fixed before " 3d".
 const NAME_FIXES := {

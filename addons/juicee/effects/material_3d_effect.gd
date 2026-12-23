@@ -65,18 +65,12 @@ func _apply(context: Node, _intensity_mult: float) -> void:
 	# masked by the still-active override and the effect would silently do nothing.
 	var via_override: bool = mesh.material_override != null
 	var slot := "material_override" if via_override else "surface_material_override/%d" % surface_index
-	# The slot is held on the state stack: stop() and a new play put the mesh's own material back,
-	# and a second Material 3D on the same mesh no longer takes the first one's copy for the
-	# original and leaves it on.
+	# On the state stack, so stop() and a second play put the mesh's own material back.
 	_capture_state(mesh, slot)
 	mesh.set_indexed(slot, working_mat)
 	var play := _gen
 
-	# Where the value lives. A StandardMaterial3D keeps albedo_color and the rest as ordinary
-	# properties; a ShaderMaterial keeps everything as shader parameters and returns null for
-	# get("albedo_color"). That null used to go straight into tween_method, which cannot
-	# interpolate from nothing, so the call returned null and the next line dereferenced it
-	# and took the game down. A custom shader on a character is the ordinary case in 3D.
+	# A ShaderMaterial keeps its values as shader parameters, where get() returns null.
 	var as_shader := working_mat as ShaderMaterial
 	var on_shader := false
 	var start: Variant = from_value

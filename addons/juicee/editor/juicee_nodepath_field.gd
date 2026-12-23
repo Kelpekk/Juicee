@@ -24,7 +24,7 @@ func _init() -> void:
 func _commit() -> void:
 	path_changed.emit(NodePath(text))
 
-# --- Drag and drop ------------------------------------------------------------
+#region Drag and drop
 
 func _can_drop_data(_at: Vector2, data: Variant) -> bool:
 	return _node_from_drag(data) != null
@@ -78,8 +78,9 @@ func _path_to(node: Node) -> NodePath:
 	if node == root:
 		return NodePath(".")
 	return root.get_path_to(node)
+#endregion
 
-# --- Drop highlight -----------------------------------------------------------
+#region Drop highlight
 
 func _notification(what: int) -> void:
 	match what:
@@ -94,3 +95,4 @@ func _set_highlight(on: bool) -> void:
 		add_theme_color_override("font_color", Color(0.55, 0.9, 0.55))
 	else:
 		remove_theme_color_override("font_color")
+#endregion

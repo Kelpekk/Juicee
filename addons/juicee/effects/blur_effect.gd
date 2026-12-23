@@ -6,12 +6,9 @@ extends JuiceeEffect
 ## Peak blur intensity in pixels (a 3x3 weighted kernel).
 @export_range(0.0, 8.0, 0.1) var intensity: float = 4.0
 
-# Back-compat: old .tres files used `blur_amount`. Route writes to `intensity`.
-func _set(property: StringName, value) -> bool:
-	if property == &"blur_amount":
-		intensity = value
-		return true
-	return false
+func _renamed_properties() -> Dictionary:
+	return {&"blur_amount": &"intensity"}
+
 ## Total duration including ramp-in and ramp-out.
 @export_range(0.05, 5.0, 0.05) var duration: float = 0.6
 ## If true, blur fades back to 0 at the end. If false, it stays at peak.

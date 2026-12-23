@@ -12,6 +12,47 @@ extends Resource
 ## Graphs saved by 1.5.0 and earlier have canvas pixels at the scale of the editor that saved them.
 @export_storage var positions_at_100: bool = false
 
+## The shape graphs are saved in. Raise it with a step in migrate() whenever the shape changes.
+## A step must leave current data alone: a file a script saved can say 0 and hold the new shape.
+const FORMAT := 1
+
+## Brings a graph saved in an older shape up to FORMAT, in memory; saving writes the new shape.
+## Each step runs once, in order, so a graph from any release arrives in the current shape.
+func migrate(editor_scale: float = 1.0) -> void:
+	var from := saved_format()
+	if from < 1:
+		convert_old_positions(editor_scale)
+	_format_seen = true
+	_loaded_format = FORMAT
+
+## The format this graph was saved in: 0 for a file from before formats were numbered (2.0.1
+## and earlier), FORMAT for one made in memory.
+func saved_format() -> int:
+	if not _format_seen and resource_path.is_empty():
+		# Made in memory, so current. Remembered, since a save then gives it a path.
+		_format_seen = true
+		_loaded_format = FORMAT
+	return _loaded_format if _format_seen else 0
+
+# Always written, so a file says which shape it holds; a default value would be left out.
+var _loaded_format := 0
+var _format_seen := false
+
+func _get_property_list() -> Array[Dictionary]:
+	return [{"name": "format_version", "type": TYPE_INT, "usage": PROPERTY_USAGE_STORAGE}]
+
+func _get(property: StringName) -> Variant:
+	if property == &"format_version":
+		return saved_format()  # the shape the data is in, so an unmigrated save stays honest
+	return null
+
+func _set(property: StringName, value: Variant) -> bool:
+	if property == &"format_version":
+		_loaded_format = int(value)
+		_format_seen = true
+		return true
+	return false
+
 ## Converts the positions of a graph saved by 1.5.0 or earlier to 100%, once. The scale of the
 ## editor opening it stands in for the one that saved it, which is usually the same editor.
 func convert_old_positions(editor_scale: float) -> void:

@@ -239,7 +239,11 @@ The **Update** toolbar button:
 1. Fetches the GitHub releases API for the latest version.
 2. Shows a dialog with the release tag, publish date, and release notes.
 3. **Continue** opens a second confirmation. A new version can add effect parameters and change their defaults, so effects you already tuned may feel different afterwards, and any local edits inside `addons/juicee/` are overwritten. Saved `.tres` sequences and graphs, and the code that calls Juicee, are untouched.
-4. **Update Now** downloads the archive and extracts `addons/juicee/` over the current installation.
+4. **Update Now** downloads the archive. If that version needs a newer Godot than the editor you are in, it stops here and says which, with nothing changed. Otherwise it zips the current `addons/juicee/`, your own files in it included, into `user://juicee_backups/` and extracts the new version over it. The last three copies are kept.
 5. Restart the editor afterwards so the new scripts load.
 
 No manual file management needed. Requires an internet connection and write access to `addons/juicee/`.
+
+### Rolling back
+
+While a copy is kept, the updater dialog has a **Roll Back to vX** button. It puts `addons/juicee/` back as it was before the last update: files that update added are removed, files you added yourself stay. Restart the editor afterwards. Copies are made from 2.0.2 on, so the update that brings you to 2.0.2 cannot be rolled back this way.
